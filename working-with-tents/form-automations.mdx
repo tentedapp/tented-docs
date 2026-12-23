@@ -11,6 +11,15 @@ You can see every form and its automations across all your tents in one place: *
 
 <img src="/images/form-automations-tab.png" alt="A screenshot of the Forms tab in Content listing a form with its tent, submission count, automation, and Active status." width="1124" />
 
+## Add a form first
+
+Automations run on your tent's forms, so **Add Automation** stays off until the tent has a form that Tented recognizes. There are two ways to add one:
+
+- **Ask Tented AI** in the editor chat. Any form it adds or edits is ready for automations. If your page already has its own form, ask: "Set up the form on this page as a Tented form and keep the design."
+- **Write it yourself** with [Tented's form code](#write-your-own-form).
+
+Forms in Tented's templates are ready to go.
+
 ## Adding an automation
 
 Automations are set up per tent:
@@ -60,6 +69,78 @@ Click **Save** and your automation is live — no separate activation step. From
 <Tip>
   Want submissions to do more than notify? Tent forms can also flow into your [People database](/people/managing-contacts), where a **Form Submitted** trigger can enroll contacts into [triggered email flows](/email/triggered-flows) — a full lead-capture-to-nurture pipeline.
 </Tip>
+
+## Write your own form
+
+If you edit your page's code or paste in your own HTML, start from this form. It needs Tented's submit address and the two hidden fields:
+
+```html
+<form
+  id="contact-form"
+  action="https://submit.tented-pages.com/submit"
+  method="POST"
+  enctype="application/x-www-form-urlencoded"
+>
+  <input type="hidden" name="tented_tentId" value="YOUR_TENT_ID">
+  <input type="hidden" name="tented_formId" value="contact-form">
+
+  <label for="email">Work email</label>
+  <input id="email" name="email" type="email" required>
+
+  <label for="message">Message</label>
+  <textarea id="message" name="message"></textarea>
+
+  <button type="submit">Send</button>
+</form>
+```
+
+- **`tented_tentId`** is your tent's ID. In the **Tent Automations** window, hover over **Tent ID** and click **Copy ID**. In a [tent template](/working-with-tents/tent-templates), use `{{tented.tentId}}` instead, and each new tent gets its own ID.
+- **`tented_formId`** is a name you choose, unique on the page. Use letters, numbers and hyphens. If you change it later, Tented treats it as a new form and its automations stop.
+- **Every field needs a `name`.** Forms send text only, not files, with up to 100 fields and 256 KB per submission.
+
+Copy the two hidden fields exactly as shown, with `type`, `name` and `value` in that order, so the tent ID stays correct when you clone the tent or save it as a template.
+
+Save your code and the form appears in the **Tent Automations** window. To test it, publish the tent and submit the form on the live page. Submissions are off in the editor preview.
+
+<AccordionGroup>
+  <Accordion title="Show a thank-you message on the same page">
+    On its own, the form takes visitors to a plain confirmation response. Add this script after the form to keep them on your page:
+
+    ```html
+    <script>
+      const form = document.getElementById('contact-form');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+
+        try {
+          const response = await fetch(form.action, {
+            method: 'POST',
+            body: new URLSearchParams(new FormData(form)),
+          });
+          if (!response.ok) throw new Error('Submission failed');
+          form.replaceWith('Thank you! Your message was sent.');
+        } catch {
+          button.disabled = false;
+          button.textContent = 'Something went wrong. Try again';
+        }
+      });
+    </script>
+    ```
+
+    Use `form.action` in the script rather than typing the submit address again, so [spam protection](/working-with-tents/form-spam-protection) still works.
+  </Accordion>
+  <Accordion title="My form isn't in the Tent Automations window">
+    Check that `tented_formId` is in the page's HTML and has a value. Tented can't see a form that a script adds after the page loads.
+  </Accordion>
+  <Accordion title="The automation is on, but nothing arrives">
+    - Submit the form on the published page, not in the preview.
+    - Check that `tented_tentId` is this tent's ID and `action` is `https://submit.tented-pages.com/submit`.
+    - If a script sends the form, make sure it posts every field to `form.action`.
+  </Accordion>
+</AccordionGroup>
 
 ## What's next?
 
